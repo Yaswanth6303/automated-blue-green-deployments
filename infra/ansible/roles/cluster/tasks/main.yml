@@ -12,7 +12,7 @@
         msg: "STEP: creating kind cluster {{ cluster_name }} (1 control-plane + 2 workers)"
 
     - name: Create kind cluster
-      ansible.builtin.command: kind create cluster --name {{ cluster_name }} --config {{ kind_config }}
+      ansible.builtin.command: kind create cluster --name {{ cluster_name }} --config {{ kind_config | quote }}
       changed_when: true
 
 - name: Wait for all nodes to be Ready

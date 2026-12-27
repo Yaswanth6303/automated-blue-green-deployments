@@ -5,7 +5,7 @@
 
 - name: Build image {{ app_image }}
   ansible.builtin.command: >-
-    docker build -q --build-arg APP_VERSION={{ item }} -t {{ app_image }}:{{ item }} {{ app_dir }}
+    docker build -q --build-arg APP_VERSION={{ item }} -t {{ app_image }}:{{ item }} {{ app_dir | quote }}
   loop: "{{ versions }}"
   changed_when: false
 

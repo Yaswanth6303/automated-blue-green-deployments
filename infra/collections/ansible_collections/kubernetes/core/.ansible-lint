@@ -1,0 +1,12 @@
+---
+profile: production
+
+warn_list:
+  - no-log-password
+
+exclude_paths:
+  - .ansible/
+  - .github/
+  - tests/integration
+  - tests/unit
+  - tests/sanity
