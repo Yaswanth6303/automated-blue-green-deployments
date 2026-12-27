@@ -107,7 +107,7 @@ cd client && bun install && bun run dev
 Open **http://localhost:5173**. You should see Blue v1 carrying traffic at 20 requests per second, with 100% succeeding.
 
 <details>
-<summary><b>A good order for a live demo</b></summary>
+<summary><b>A good order</b></summary>
 
 1. **Reset to Blue v1**: the starting point.
 2. **Release v2 → Green**: watch the smoke test in the log, then the beam swinging across.
