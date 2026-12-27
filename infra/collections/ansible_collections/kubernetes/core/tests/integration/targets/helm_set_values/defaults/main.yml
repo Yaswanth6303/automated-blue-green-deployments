@@ -1,0 +1,3 @@
+---
+helm_namespace: helm-set-values
+helm_binary: helm

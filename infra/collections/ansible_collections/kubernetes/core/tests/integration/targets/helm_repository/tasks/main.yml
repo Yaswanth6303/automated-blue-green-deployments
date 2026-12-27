@@ -1,0 +1,3 @@
+---
+- name: Run test for helm_repository module
+  ansible.builtin.include_tasks: run_tests.yml
