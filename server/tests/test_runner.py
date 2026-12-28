@@ -121,3 +121,46 @@ async def test_missing_command_finishes_with_failure(tmp_path):
 
     assert events[-1]["run"].ok is False
     assert runner.active is None
+
+
+async def test_wait_returns_the_finished_run(tmp_path):
+    runner = PlaybookRunner(tmp_path, lambda e: None, command=fake_command)
+
+    started = await runner.start(SCENARIOS["release"], {"version": "v2"})
+    finished = await runner.wait()
+
+    assert finished.id == started.id
+    assert finished.ok is False and finished.reason == "smoke test failed (3/10 ok)"
+
+
+async def test_very_long_output_lines_are_fine(tmp_path):
+    events = []
+    command = ["bash", "-c", "head -c 300000 /dev/zero | tr '\\0' x; echo; echo done"]
+    runner = PlaybookRunner(tmp_path, events.append, command=lambda p, v: command)
+
+    await runner.start(SCENARIOS["reset"], {})
+    finished = await runner.wait()
+
+    assert finished.ok is True
+    assert [len(e["line"]) for e in events if e["type"] == "run_log"] == [300000, 4]
+
+
+async def test_drain_lets_the_playbook_finish(tmp_path):
+    runner = PlaybookRunner(tmp_path, lambda e: None, command=lambda p, v: ["bash", "-c", "sleep 0.3; touch rolled-back"])
+    await runner.start(SCENARIOS["release"], {})
+
+    await runner.drain()
+
+    assert (tmp_path / "rolled-back").exists()
+    assert runner.active is None
+
+
+async def test_drain_stops_a_stuck_playbook(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.runner.SHUTDOWN_WAIT_S", 0.1)
+    runner = PlaybookRunner(tmp_path, lambda e: None, command=lambda p, v: ["bash", "-c", "sleep 60 & wait"])
+    await runner.start(SCENARIOS["release"], {})
+
+    async with asyncio.timeout(5):
+        await runner.drain()
+
+    assert (await runner.wait()).ok is False

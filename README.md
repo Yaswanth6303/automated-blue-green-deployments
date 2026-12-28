@@ -11,7 +11,7 @@
   <a href="https://www.docker.com/"><img alt="Docker: 3 images" src="https://shieldcn.dev/badge/Docker-3_images-gray.svg?logo=docker&variant=secondary&mode=dark" /></a>
   <a href="https://fastapi.tiangolo.com/"><img alt="FastAPI control panel" src="https://shieldcn.dev/badge/FastAPI-control_panel-gray.svg?logo=fastapi&variant=secondary&mode=dark" /></a>
   <a href="https://threejs.org/"><img alt="Three.js live 3D view" src="https://shieldcn.dev/badge/Three.js-live_3D_view-gray.svg?logo=threedotjs&variant=secondary&mode=dark" /></a>
-  <a href="#tests"><img alt="Tests: 101 passing" src="https://shieldcn.dev/badge/tests-101_passing-22c55e.svg?logo=pytest&variant=secondary&statusDot=true&mode=dark" /></a>
+  <a href="#tests"><img alt="Tests: 187 passing" src="https://shieldcn.dev/badge/tests-187_passing-22c55e.svg?logo=pytest&variant=secondary&statusDot=true&mode=dark" /></a>
 </p>
 
 <p align="center">
@@ -31,6 +31,8 @@ This project builds that system end to end, on one machine:
 - **Ansible** makes every decision. It deploys to the idle slot, waits for readiness, runs a smoke test, flips the switch, watches real traffic, and **rolls back automatically** if errors appear.
 - A **FastAPI control panel** sends 20 real requests per second, watches the cluster live, and runs the playbooks.
 - A **React + Three.js dashboard** shows every real request travelling to the pod that answered it, and the switch happening.
+- A **History view** records what happened and when: pods created, traffic moved, versions changed, and the Ansible output of past runs.
+- A **Simulate** button plays a full demo on the real cluster with one click.
 
 The switch itself is one line: the selector of the Service `app-live`.
 
@@ -85,6 +87,38 @@ flowchart TD
     Q3 -- yes --> RB["Roll back automatically<br/>(only if the old slot has ready pods)"]
 ```
 
+## History and Simulate
+
+The dashboard has two views. **Live** shows what is happening now. **History** shows what happened before, newest first, and new events appear as they happen:
+
+```text
+14:00:02  Dashboard opened
+14:03:10  Release v2 → Green: started
+14:03:12  Green scaled from 0 to 3 pods
+14:03:31  Traffic moved: Blue v1 → Green v2
+```
+
+| Recorded | Examples |
+|---|---|
+| Versions | Which slot and version carried traffic, when it moved, and which run moved it |
+| Pods | Created, ready, crashing, restarted, shutting down, and slots scaled up or down |
+| Runs | Every scenario, with its result, its steps and its raw Ansible output |
+| System | Server started and stopped, dashboard opened, cluster connection lost and restored, server warnings, and each change of system status |
+
+The **system status** in the header is one of four: Healthy, Degraded, Outage or Offline.
+
+History is kept in `server/data/history.db`, so it survives restarts. The newest 10,000 events and 200 runs are kept. To clear it, stop the server and delete the `server/data` folder.
+
+**Simulate** runs five real scenarios on the cluster, one after another:
+
+1. Reset to Blue v1
+2. Release the next version to Green
+3. Kill a live pod
+4. Roll back to Blue v1
+5. Release a version that **fails on purpose** after the switch, so Ansible rolls back automatically
+
+It takes a few minutes. You can stop it at any time, and the current step finishes first. It starts with a reset, so whatever is live now is replaced by Blue v1.
+
 ## Quick start
 
 You need **Docker** (usable without `sudo`), **kind**, **kubectl**, **uv** and **bun**. uv provides Python, Ansible and the Kubernetes library for each part, so there's nothing else to install.
@@ -108,6 +142,10 @@ Open **http://localhost:5173**. You should see Blue v1 carrying traffic at 20 re
 
 <details>
 <summary><b>A good order</b></summary>
+
+The quick way: press **Simulate** and open **History** to watch the events arrive. The last release fails on purpose.
+
+To go step by step instead:
 
 1. **Reset to Blue v1**: the starting point.
 2. **Release v2 → Green**: watch the smoke test in the log, then the beam swinging across.
@@ -148,8 +186,8 @@ uv run ansible-playbook playbooks/status.yml
 | [`infra/kind/`](infra/kind) | The kind cluster: 1 control plane, 2 workers, and ports 30080 and 30081 forwarded to your machine |
 | [`infra/ansible/`](infra/ansible) | All the automation: 7 playbooks, 10 roles, templates, and a tested Python filter plugin for the decisions |
 | [`infra/scripts/e2e.sh`](infra/scripts/e2e.sh) | End-to-end test of every scenario on the real cluster |
-| [`server/`](server) | Control panel: real traffic, a live cluster watcher, the Ansible runner, and the REST and WebSocket API |
-| [`client/`](client) | Dashboard: route lamps, scenario buttons, the live Ansible log, traffic meters, and the 3D traffic view |
+| [`server/`](server) | Control panel: real traffic, a live cluster watcher, the Ansible runner, the recorded history, and the REST and WebSocket API |
+| [`client/`](client) | Dashboard: route lamps, scenario buttons, the live Ansible log, traffic meters, the 3D traffic view, and the History view |
 
 ## Tests
 
@@ -157,8 +195,8 @@ uv run ansible-playbook playbooks/status.yml
 |---|---|---|
 | Sample app | `cd infra/app && uv run pytest` | 12 passed |
 | Ansible decision logic | `cd infra/ansible && uv run pytest` | 12 passed |
-| Server | `cd server && uv run pytest` | 59 passed |
-| Dashboard | `cd client && bun run test` | 18 passed |
+| Server | `cd server && uv run pytest` | 133 passed |
+| Dashboard | `cd client && bun run test` | 30 passed |
 | **Whole system** | `bash infra/scripts/e2e.sh` | **38 checks, every scenario, both directions (about 6 min)** |
 
 The end-to-end script runs on the real cluster. After every step it checks three things: the Service selector, the release annotations, and real responses from the app.

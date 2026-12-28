@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { runScenario } from '../net/api'
-import type { RunView, ScenarioView } from '../net/types'
+import type { RunView, ScenarioView, SimulationView } from '../net/types'
+import { SimulateControl } from './SimulateControl'
 
 export const PANEL_HEADING = 'mb-2.5 border-b-2 border-ink pb-1.5 font-cond text-step-2 leading-tight font-bold'
 
@@ -39,10 +40,12 @@ const GROUPS: Group[] = [
 interface Props {
   scenarios: ScenarioView[]
   run: RunView | null
+  simulation: SimulationView | null
+  connected: boolean
   clusterReady: boolean
 }
 
-export function ScenarioPanel({ scenarios, run, clusterReady }: Props) {
+export function ScenarioPanel({ scenarios, run, simulation, connected, clusterReady }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const byId = new Map(scenarios.map((s) => [s.id, s]))
@@ -67,6 +70,9 @@ export function ScenarioPanel({ scenarios, run, clusterReady }: Props) {
       <h2 id="scenarios-heading" className={PANEL_HEADING}>
         Scenarios
       </h2>
+      <div className="mb-3.5">
+        <SimulateControl simulation={simulation} run={run} connected={connected} clusterReady={clusterReady} />
+      </div>
       {error && (
         <p role="alert" className="mb-2.5 border-l-4 border-fail bg-fail-wash px-2.5 py-2 text-step--1 text-fail-ink">
           {error}

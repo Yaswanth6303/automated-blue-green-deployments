@@ -1,6 +1,6 @@
 """Data shapes shared by the server and the client (client/src/net/types.ts mirrors these)."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -14,6 +14,7 @@ class PodView(BaseModel):
     node: str | None
     phase: PodPhase
     restarts: int
+    crashing: bool = False  # Kubernetes is in CrashLoopBackOff: it keeps restarting this pod
 
 
 class ServiceView(BaseModel):
@@ -66,3 +67,60 @@ class Stats(BaseModel):
     rps: float
     success_pct: float
     by_slot: dict[str, int]  # keys: blue, green, error
+
+
+# --- history ---------------------------------------------------------------
+
+EventLevel = Literal["info", "success", "warning", "error"]
+EventCategory = Literal["version", "pod", "run", "system"]
+SystemLevel = Literal["healthy", "degraded", "outage", "offline"]
+
+
+class HistoryEvent(BaseModel):
+    """One thing that happened, as shown in the History timeline."""
+
+    id: int
+    ts: float
+    level: EventLevel
+    category: EventCategory
+    message: str
+    data: dict[str, Any] = {}
+    run_id: str | None = None
+
+
+class HistoryPage(BaseModel):
+    events: list[HistoryEvent]  # newest first
+    has_more: bool
+
+
+class RunRecord(RunView):
+    live_before: str | None = None  # e.g. "Blue v1"
+    live_after: str | None = None
+
+
+class RunStep(BaseModel):
+    ts: float
+    kind: str  # task, step or reason
+    text: str
+
+
+class RunDetail(BaseModel):
+    run: RunRecord
+    steps: list[RunStep]
+    log: list[str]
+
+
+class SystemStatus(BaseModel):
+    level: SystemLevel
+    reason: str
+    since: float
+
+
+class SimulationView(BaseModel):
+    active: bool = False
+    step: int = 0  # 1-based; 0 = never started
+    total: int = 0
+    title: str | None = None  # the current step
+    stopping: bool = False
+    ok: bool | None = None  # result of the last simulation
+    message: str | None = None

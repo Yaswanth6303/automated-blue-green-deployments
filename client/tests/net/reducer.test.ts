@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { initialState, isOutage, MAX_LOG, MAX_RECENT, reduce, type AppState } from '../../src/net/reducer'
-import type { ClusterState, PodView, RequestResult, RunView, ServerEvent } from '../../src/net/types'
+import { initialState, isOutage, MAX_LIVE_EVENTS, MAX_LOG, MAX_RECENT, reduce, type AppState } from '../../src/net/reducer'
+import type { ClusterState, HistoryEvent, PodView, RequestResult, RunView, ServerEvent } from '../../src/net/types'
 
 const run = (over: Partial<RunView> = {}): RunView => ({
   id: 'r1', scenario_id: 'release', title: 'Release v2 → Green', started_at: 1,
@@ -8,7 +8,7 @@ const run = (over: Partial<RunView> = {}): RunView => ({
 })
 
 const pod = (slot: string, phase: PodView['phase'] = 'ready', name = `${slot}-1`): PodView => ({
-  name, slot, version: 'v1', node: 'bluegreen-worker', phase, restarts: 0,
+  name, slot, version: 'v1', node: 'bluegreen-worker', phase, restarts: 0, crashing: false,
 })
 
 const cluster = (liveSlot: string | null, pods: PodView[]): ClusterState => ({
@@ -23,9 +23,16 @@ const request = (ts: number, ok = true): RequestResult => ({
   ts, ok, status: ok ? 200 : 500, slot: 'blue', version: 'v1', pod: 'p', latency_ms: 3, error: ok ? null : 'http 500',
 })
 
+const event = (id: number): HistoryEvent => ({
+  id, ts: id, level: 'info', category: 'pod', message: `event ${id}`, data: {}, run_id: null,
+})
+
 const snapshot = (over: Partial<Extract<ServerEvent, { type: 'snapshot' }>> = {}): ServerEvent => ({
   type: 'snapshot', cluster: cluster('blue', [pod('blue')]), scenarios: [], run: null,
-  load: { enabled: true, rate: 20 }, ...over,
+  load: { enabled: true, rate: 20 },
+  system: { level: 'healthy', reason: 'Blue v1 is serving traffic', since: 1 },
+  simulation: { active: false, step: 0, total: 5, title: null, stopping: false, ok: null, message: null },
+  ...over,
 })
 
 describe('reduce', () => {
@@ -97,6 +104,43 @@ describe('reduce', () => {
 
     expect(state.stats?.rps).toBe(20)
     expect(state.cluster?.live?.slot).toBe('green')
+  })
+})
+
+describe('reduce: history, status and simulation', () => {
+  test('history events are kept in order, capped, and all counted', () => {
+    let state = initialState
+    for (let id = 1; id <= MAX_LIVE_EVENTS + 5; id++) state = reduce(state, { type: 'history_event', event: event(id) })
+
+    expect(state.liveEvents).toHaveLength(MAX_LIVE_EVENTS)
+    expect(state.liveEvents.at(-1)?.id).toBe(MAX_LIVE_EVENTS + 5)
+    expect(state.eventCount).toBe(MAX_LIVE_EVENTS + 5)
+  })
+
+  test('a reconnect asks for a refetch but keeps the count of events seen', () => {
+    let state = reduce(initialState, snapshot())
+    state = reduce(state, { type: 'history_event', event: event(1) })
+
+    state = reduce(state, snapshot())
+
+    expect(state.snapshots).toBe(2)
+    expect(state.liveEvents).toEqual([])
+    expect(state.eventCount).toBe(1)
+  })
+
+  test('status and simulation come with the snapshot, then update on their own', () => {
+    let state = reduce(initialState, snapshot())
+    expect(state.system?.level).toBe('healthy')
+    expect(state.simulation?.active).toBe(false)
+
+    state = reduce(state, { type: 'system_status', system: { level: 'outage', reason: 'no ready pods', since: 5 } })
+    state = reduce(state, {
+      type: 'simulation',
+      simulation: { active: true, step: 2, total: 5, title: 'Release v2 → Green', stopping: false, ok: null, message: null },
+    })
+
+    expect(state.system).toEqual({ level: 'outage', reason: 'no ready pods', since: 5 })
+    expect(state.simulation).toMatchObject({ active: true, step: 2 })
   })
 })
 
