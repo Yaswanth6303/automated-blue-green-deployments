@@ -1,16 +1,20 @@
 import type {
   ClusterState,
+  HistoryEvent,
   LoadSettings,
   RequestResult,
   RunView,
   ScenarioView,
   ServerEvent,
+  SimulationView,
   Stats,
   StepKind,
+  SystemStatus,
 } from './types'
 
 export const MAX_LOG = 500
 export const MAX_RECENT = 300
+export const MAX_LIVE_EVENTS = 2000
 /** Below this success rate (with traffic flowing) the dashboard calls it an outage. */
 export const OUTAGE_SUCCESS_PCT = 50
 
@@ -29,6 +33,14 @@ export interface AppState {
   stats: Stats | null
   recent: RequestResult[]
   load: LoadSettings
+  system: SystemStatus | null
+  simulation: SimulationView | null
+  /** Events pushed since the last snapshot, oldest first. Older ones are fetched by the History view. */
+  liveEvents: HistoryEvent[]
+  /** Every event pushed since the page loaded; the Live tab uses it to count unseen ones. */
+  eventCount: number
+  /** Goes up with each (re)connect, so the History view knows to fetch again. */
+  snapshots: number
 }
 
 export type Action = ServerEvent | { type: 'connection'; connected: boolean }
@@ -43,6 +55,11 @@ export const initialState: AppState = {
   stats: null,
   recent: [],
   load: { enabled: true, rate: 20 },
+  system: null,
+  simulation: null,
+  liveEvents: [],
+  eventCount: 0,
+  snapshots: 0,
 }
 
 const keepLast = <T,>(items: T[], max: number): T[] => (items.length > max ? items.slice(-max) : items)
@@ -61,7 +78,21 @@ export function reduce(state: AppState, action: Action): AppState {
         load: action.load,
         steps: [],
         log: [],
+        system: action.system,
+        simulation: action.simulation,
+        liveEvents: [],
+        snapshots: state.snapshots + 1,
       }
+    case 'history_event':
+      return {
+        ...state,
+        liveEvents: keepLast([...state.liveEvents, action.event], MAX_LIVE_EVENTS),
+        eventCount: state.eventCount + 1,
+      }
+    case 'system_status':
+      return { ...state, system: action.system }
+    case 'simulation':
+      return { ...state, simulation: action.simulation }
     case 'cluster':
       return { ...state, cluster: action.cluster }
     case 'scenarios':

@@ -13,6 +13,7 @@ import asyncio
 import json
 import os
 import re
+import signal
 import time
 import uuid
 from collections.abc import Callable
@@ -23,6 +24,9 @@ from app.models import RunView
 from app.scenarios import ScenarioDef
 
 StepKind = Literal["task", "step", "reason"]
+
+MAX_LINE_BYTES = 16 * 1024 * 1024  # Ansible can print a whole result on one line
+SHUTDOWN_WAIT_S = 300
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _TASK = re.compile(r"^TASK \[(?P<name>.+?)\] \*+\s*$")
@@ -66,7 +70,9 @@ class PlaybookRunner:
         self.publish = publish
         self.command = command or default_command
         self._active: RunView | None = None
+        self._last: RunView | None = None
         self._task: asyncio.Task | None = None
+        self._proc: asyncio.subprocess.Process | None = None
         self.on_change: Callable[[], None] | None = None  # called when a run starts/finishes
 
     @property
@@ -88,6 +94,26 @@ class PlaybookRunner:
         self._task = asyncio.create_task(self._run(run, self.command(defn.playbook, extra_vars)))
         return run
 
+    async def wait(self) -> RunView | None:
+        """Wait for the current run, if any, and return the last finished one."""
+        if self._task is not None:
+            await asyncio.shield(self._task)  # cancelling the waiter must not cancel the playbook
+        return self._last
+
+    async def drain(self) -> None:
+        """Let the current playbook finish before the server stops.
+
+        Cutting a release off after the switch would skip its automatic rollback.
+        """
+        if self._active is None:
+            return
+        try:
+            await asyncio.wait_for(self.wait(), SHUTDOWN_WAIT_S)
+        except TimeoutError:
+            if self._proc is not None and self._proc.returncode is None:
+                os.killpg(self._proc.pid, signal.SIGTERM)
+                await self.wait()
+
     def _changed(self) -> None:
         if self.on_change is not None:
             self.on_change()
@@ -103,7 +129,10 @@ class PlaybookRunner:
                 env=env,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
+                limit=MAX_LINE_BYTES,
+                start_new_session=True,  # Ctrl+C stops the server, not the playbook: see drain()
             )
+            self._proc = proc
             assert proc.stdout is not None
             async for raw in proc.stdout:
                 line = raw.decode(errors="replace").rstrip("\n")
@@ -128,5 +157,6 @@ class PlaybookRunner:
                 "reason": None if exit_code == 0 else last_reason,
             })
             self._active = None
+            self._last = finished
             self.publish({"type": "run_finished", "run": finished})
             self._changed()

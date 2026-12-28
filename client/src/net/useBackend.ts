@@ -4,6 +4,31 @@ import type { ServerEvent } from './types'
 
 const FIRST_RETRY_MS = 1000
 const MAX_RETRY_MS = 8000
+const SESSION_KEY = 'bluegreen.session'
+const MAX_SESSION_LENGTH = 64 // the server refuses longer ones
+
+function newSessionId(): string {
+  // randomUUID only exists on https and localhost; getRandomValues works everywhere.
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Identifies this tab, so the server doesn't record a reload as opening the dashboard again. */
+function sessionId(): string {
+  try {
+    const stored = sessionStorage.getItem(SESSION_KEY)
+    if (stored && stored.length <= MAX_SESSION_LENGTH) return stored
+  } catch {
+    // storage is blocked: use an id that lasts until the page is closed
+  }
+  const id = newSessionId()
+  try {
+    sessionStorage.setItem(SESSION_KEY, id)
+  } catch {
+    // as above
+  }
+  return id
+}
 
 /** Live state from the server's WebSocket. Reconnects with backoff (1 s, 2 s, 4 s, 8 s…). */
 export function useBackend(): AppState {
@@ -14,10 +39,11 @@ export function useBackend(): AppState {
     let retryMs = FIRST_RETRY_MS
     let timer: ReturnType<typeof setTimeout> | undefined
     let stopped = false
+    const session = encodeURIComponent(sessionId())
 
     const connect = () => {
       const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws'
-      socket = new WebSocket(`${scheme}://${window.location.host}/ws`)
+      socket = new WebSocket(`${scheme}://${window.location.host}/ws?session=${session}`)
       socket.onopen = () => {
         retryMs = FIRST_RETRY_MS
         dispatch({ type: 'connection', connected: true })

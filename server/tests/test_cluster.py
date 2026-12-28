@@ -62,6 +62,14 @@ def test_crashloop_by_restarts_not_ready():
     assert pod_phase(pod) == "crashloop"
 
 
+def test_crashing_only_while_kubernetes_backs_off():
+    backing_off = make_v1pod([container_status(waiting="CrashLoopBackOff", restarts=2)])
+    restarted_once = make_v1pod([container_status(running=True, restarts=1)])
+
+    assert pod_view(backing_off).crashing is True
+    assert pod_view(restarted_once).crashing is False
+
+
 def test_ready():
     pod = make_v1pod([container_status(ready=True, running=True)])
 

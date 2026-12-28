@@ -3,7 +3,7 @@ import type { PodView } from '../../src/net/types'
 import { layoutPods, nodePlatforms, PLATFORM_HALF_WIDTH, slotZoneCenter } from '../../src/scene/layout'
 
 const pod = (name: string, slot: string, node: string | null = 'bluegreen-worker'): PodView => ({
-  name, slot, version: 'v1', node, phase: 'ready', restarts: 0,
+  name, slot, version: 'v1', node, phase: 'ready', restarts: 0, crashing: false,
 })
 
 const PODS: PodView[] = [

@@ -11,6 +11,7 @@ export interface PodView {
   node: string | null
   phase: PodPhase
   restarts: number
+  crashing: boolean
 }
 
 export interface ServiceView {
@@ -72,8 +73,72 @@ export interface LoadSettings {
 
 export type StepKind = 'task' | 'step' | 'reason'
 
+export type EventLevel = 'info' | 'success' | 'warning' | 'error'
+export type EventCategory = 'version' | 'pod' | 'run' | 'system'
+export type SystemLevel = 'healthy' | 'degraded' | 'outage' | 'offline'
+
+/** One thing that happened, as shown in the History timeline. */
+export interface HistoryEvent {
+  id: number
+  ts: number
+  level: EventLevel
+  category: EventCategory
+  message: string
+  data: Record<string, unknown>
+  run_id: string | null
+}
+
+export interface HistoryPage {
+  events: HistoryEvent[] // newest first
+  has_more: boolean
+}
+
+export interface RunRecord extends RunView {
+  live_before: string | null // e.g. "Blue v1"
+  live_after: string | null
+}
+
+export interface RunStep {
+  ts: number
+  kind: StepKind
+  text: string
+}
+
+export interface RunDetail {
+  run: RunRecord
+  steps: RunStep[]
+  log: string[]
+}
+
+export interface SystemStatus {
+  level: SystemLevel
+  reason: string
+  since: number
+}
+
+export interface SimulationView {
+  active: boolean
+  step: number // 1-based; 0 = never started
+  total: number
+  title: string | null
+  stopping: boolean
+  ok: boolean | null
+  message: string | null
+}
+
 export type ServerEvent =
-  | { type: 'snapshot'; cluster: ClusterState; scenarios: ScenarioView[]; run: RunView | null; load: LoadSettings }
+  | {
+      type: 'snapshot'
+      cluster: ClusterState
+      scenarios: ScenarioView[]
+      run: RunView | null
+      load: LoadSettings
+      system: SystemStatus
+      simulation: SimulationView
+    }
+  | { type: 'history_event'; event: HistoryEvent }
+  | { type: 'system_status'; system: SystemStatus }
+  | { type: 'simulation'; simulation: SimulationView }
   | { type: 'cluster'; cluster: ClusterState }
   | { type: 'scenarios'; items: ScenarioView[] }
   | { type: 'requests'; items: RequestResult[] }

@@ -9,3 +9,4 @@ ANSIBLE_DIR: Path = Path(__file__).resolve().parents[2] / "infra" / "ansible"
 LOAD_RATE = 20
 VERSIONS = ["v1", "v2", "v3"]
 ANN = "bluegreen.rvce"
+HISTORY_DB: Path = Path(__file__).resolve().parents[1] / "data" / "history.db"
