@@ -6,7 +6,9 @@ and the dashboard would not show the switch.
 """
 
 import asyncio
+import math
 import time
+from collections import Counter
 from collections.abc import Callable
 
 import httpx
@@ -67,10 +69,13 @@ def compute_stats(results: list[RequestResult], window_s: float) -> Stats:
             by_slot["error"] += 1
     total = len(results)
     ok = sum(1 for r in results if r.ok)
+    latencies = sorted(r.latency_ms for r in results)
     return Stats(
         rps=round(total / window_s, 1) if window_s > 0 else 0.0,
         success_pct=round(ok * 100 / total, 1) if total else 100.0,
         by_slot=by_slot,
+        p95_ms=latencies[math.ceil(total * 0.95) - 1] if total else None,
+        by_pod=Counter(r.pod for r in results if r.pod),
     )
 
 

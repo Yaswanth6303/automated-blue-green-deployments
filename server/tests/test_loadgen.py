@@ -94,3 +94,19 @@ def test_compute_stats_empty():
 
     assert stats.rps == 0.0
     assert stats.by_slot == {"blue": 0, "green": 0, "error": 0}
+    assert stats.p95_ms is None
+    assert stats.by_pod == {}
+
+
+def test_compute_stats_p95_latency():
+    results = [result().model_copy(update={"latency_ms": float(ms)}) for ms in range(100, 0, -1)]
+
+    assert compute_stats(results, window_s=1.0).p95_ms == 95.0
+
+
+def test_compute_stats_counts_answers_per_pod():
+    failed_by_b = result(ok=False).model_copy(update={"pod": "b"})
+    no_answer = result(ok=False).model_copy(update={"pod": None})
+    results = [result().model_copy(update={"pod": "a"}) for _ in range(3)] + [failed_by_b, no_answer]
+
+    assert compute_stats(results, window_s=1.0).by_pod == {"a": 3, "b": 1}

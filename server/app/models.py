@@ -67,6 +67,8 @@ class Stats(BaseModel):
     rps: float
     success_pct: float
     by_slot: dict[str, int]  # keys: blue, green, error
+    p95_ms: float | None = None  # 95% of requests were at least this fast; None without traffic
+    by_pod: dict[str, int] = {}  # requests each pod answered, including with an error
 
 
 # --- history ---------------------------------------------------------------
