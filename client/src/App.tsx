@@ -8,6 +8,7 @@ import { RunLog } from './ui/RunLog'
 import { ScenarioPanel } from './ui/ScenarioPanel'
 import { StatsBar } from './ui/StatsBar'
 import { SystemBadge } from './ui/SystemStatus'
+import { ThemeToggle } from './ui/ThemeToggle'
 
 // three.js is large: load the 3D scene in its own chunk.
 const Scene = lazy(() => import('./scene/Scene').then((m) => ({ default: m.Scene })))
@@ -35,13 +36,11 @@ export default function App() {
       className="grid gap-4 p-4 max-[1100px]:grid-cols-1 min-[1101px]:h-screen min-[1101px]:grid-cols-[minmax(0,1fr)_400px] min-[1101px]:grid-rows-[auto_minmax(0,1fr)]"
     >
       <header className="col-span-full flex flex-wrap items-center gap-x-8 gap-y-3 border-b-2 border-enamel-edge pb-3">
-        <div>
-          <h1 className="font-cond text-step-3 leading-none font-bold">Blue-Green Live</h1>
-          <p className="text-step--1 text-ink-soft">Kubernetes traffic switching, driven by Ansible</p>
-        </div>
+        <h1 className="font-cond text-step-3 leading-none font-bold">Blue-Green Live</h1>
         <RouteLamp cluster={cluster} />
         <ViewSwitch view={view} unseen={state.eventCount - seen} />
         <SystemBadge connected={state.connected} system={state.system} />
+        <ThemeToggle />
       </header>
 
       {view === 'history' ? (
@@ -65,7 +64,7 @@ function LiveView({ state, clusterReady }: { state: AppState; clusterReady: bool
           {isOutage(state) && <OutageBanner cluster={cluster} stats={state.stats} />}
           {state.connected && clusterReady && cluster ? (
             <Suspense fallback={<StageMessage>Loading the 3D view…</StageMessage>}>
-              <Scene cluster={cluster} recent={state.recent} />
+              <Scene cluster={cluster} recent={state.recent} podRates={state.stats?.by_pod} />
             </Suspense>
           ) : (
             <StageMessage>
@@ -75,7 +74,7 @@ function LiveView({ state, clusterReady }: { state: AppState; clusterReady: bool
             </StageMessage>
           )}
         </div>
-        <StatsBar stats={state.stats} live={cluster?.live ?? null} load={state.load} />
+        <StatsBar stats={state.stats} load={state.load} connected={state.connected} />
       </main>
 
       {/* Scenarios scroll on their own; the Ansible log stays pinned in view during a run. */}
@@ -108,7 +107,7 @@ function ViewSwitch({ view, unseen }: { view: View; unseen: number }) {
       <a href="#history" aria-current={view === 'history' ? 'page' : undefined} className={link}>
         History
         {view === 'live' && unseen > 0 && (
-          <span className="rounded-full bg-signal px-2 font-sans text-xs leading-5 font-semibold text-ink">
+          <span className="rounded-full bg-signal px-2 font-sans text-xs leading-5 font-semibold text-stage">
             {unseen > 99 ? '99+' : unseen} new
           </span>
         )}

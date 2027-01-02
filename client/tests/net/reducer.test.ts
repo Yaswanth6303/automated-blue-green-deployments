@@ -98,8 +98,14 @@ describe('reduce', () => {
     expect(reduce(initialState, { type: 'connection', connected: true }).connected).toBe(true)
   })
 
+  test('load event updates the traffic settings', () => {
+    const load = { enabled: false, rate: 150 }
+
+    expect(reduce(initialState, { type: 'load', load }).load).toEqual(load)
+  })
+
   test('stats, cluster and scenarios replace their part', () => {
-    let state = reduce(initialState, { type: 'stats', stats: { rps: 20, success_pct: 100, by_slot: { blue: 20, green: 0, error: 0 } } })
+    let state = reduce(initialState, { type: 'stats', stats: { rps: 20, success_pct: 100, by_slot: { blue: 20, green: 0, error: 0 }, p95_ms: 20, by_pod: {} } })
     state = reduce(state, { type: 'cluster', cluster: cluster('green', [pod('green')]) })
 
     expect(state.stats?.rps).toBe(20)
@@ -155,7 +161,7 @@ describe('isOutage', () => {
     const state: AppState = {
       ...initialState,
       cluster: cluster('green', [pod('green')]),
-      stats: { rps: 20, success_pct: 30, by_slot: { blue: 0, green: 6, error: 14 } },
+      stats: { rps: 20, success_pct: 30, by_slot: { blue: 0, green: 6, error: 14 }, p95_ms: 20, by_pod: {} },
     }
 
     expect(isOutage(state)).toBe(true)
@@ -165,7 +171,7 @@ describe('isOutage', () => {
     const state: AppState = {
       ...initialState,
       cluster: cluster('blue', [pod('blue')]),
-      stats: { rps: 20, success_pct: 100, by_slot: { blue: 20, green: 0, error: 0 } },
+      stats: { rps: 20, success_pct: 100, by_slot: { blue: 20, green: 0, error: 0 }, p95_ms: 20, by_pod: {} },
     }
 
     expect(isOutage(state)).toBe(false)

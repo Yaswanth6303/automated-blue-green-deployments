@@ -198,7 +198,7 @@ function EventRow({
       </time>
       <span
         aria-hidden="true"
-        className={`mt-[3px] grid size-[18px] place-items-center rounded-full text-[11px] leading-none font-bold text-white ${level.lamp}`}
+        className={`mt-[3px] grid size-[18px] place-items-center rounded-full text-[11px] leading-none font-bold text-enamel-hover ${level.lamp}`}
       >
         {level.mark}
       </span>

@@ -101,6 +101,8 @@ export function reduce(state: AppState, action: Action): AppState {
       return { ...state, recent: keepLast([...state.recent, ...action.items], MAX_RECENT) }
     case 'stats':
       return { ...state, stats: action.stats }
+    case 'load':
+      return { ...state, load: action.load }
     case 'run_started':
       return { ...state, run: action.run, steps: [], log: [] }
     case 'run_step':

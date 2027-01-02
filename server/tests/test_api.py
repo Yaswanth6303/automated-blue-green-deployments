@@ -195,9 +195,20 @@ def test_load_endpoint_clamps_rate(blue_v1):
     high = client.post("/api/load", json={"enabled": True, "rate": 500}).json()
     low = client.post("/api/load", json={"enabled": True, "rate": 0}).json()
 
-    assert high == {"enabled": True, "rate": 100}
+    assert high == {"enabled": True, "rate": 300}
     assert low == {"enabled": True, "rate": 1}
     assert client.get("/api/state").json()["load"] == {"enabled": True, "rate": 1}
+
+
+def test_load_change_reaches_open_dashboards(blue_v1):
+    client, _ = blue_v1
+
+    with client.websocket_connect("/ws") as ws:
+        ws.receive_json()  # snapshot
+        client.post("/api/load", json={"enabled": True, "rate": 150})
+        events = [ws.receive_json() for _ in range(2)]  # the history event, then the new settings
+
+    assert events[1] == {"type": "load", "load": {"enabled": True, "rate": 150}}
 
 
 # --- history -----------------------------------------------------------------

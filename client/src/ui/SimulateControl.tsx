@@ -66,13 +66,12 @@ export function SimulateControl({ simulation, run, connected, clusterReady }: Pr
               type="button"
               disabled={pending || blocked !== null || simulation === null}
               onClick={() => press(startSimulation, 'start')}
-              className={`${BUTTON} flex-none border-ink bg-ink text-enamel-hover hover:bg-stage`}
+              className={`${BUTTON} flex-none border-ink bg-ink text-enamel-hover hover:opacity-85`}
             >
               Simulate
             </button>
             <p className="text-step--1 leading-snug text-ink-soft">
-              Runs {simulation?.total || 5} real scenarios on the cluster, starting with a reset to Blue v1. Takes a few
-              minutes.
+              Resets to Blue v1, then plays {simulation?.total || 5} real scenarios. Takes a few minutes.
               {blocked && <span className="block font-medium italic">{blocked}</span>}
             </p>
           </div>

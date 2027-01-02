@@ -28,7 +28,7 @@ from pydantic import BaseModel
 from starlette.requests import HTTPConnection
 
 from app.cluster import ClusterWatcher
-from app.config import ANSIBLE_DIR, HISTORY_DB
+from app.config import ANSIBLE_DIR, HISTORY_DB, MAX_LOAD_RATE
 from app.demo import DemoRunner
 from app.history import HistoryStore
 from app.hub import Hub
@@ -46,7 +46,7 @@ from app.recorder import Recorder
 from app.runner import PlaybookRunner, RunInProgress
 from app.scenarios import SCENARIOS, compute_scenarios, resolve_vars
 
-MIN_RATE, MAX_RATE = 1, 100
+MIN_RATE = 1
 MAX_PAGE = 200
 MAX_ID = 2**63 - 1  # SQLite's largest integer
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -243,11 +243,12 @@ def create_app(
     async def set_load(settings: LoadSettings):
         before = load_settings()
         loadgen.enabled = settings.enabled
-        loadgen.rate = min(MAX_RATE, max(MIN_RATE, settings.rate))
+        loadgen.rate = min(MAX_LOAD_RATE, max(MIN_RATE, settings.rate))
         after = load_settings()
         if after != before:
             what = f"set to {loadgen.rate} requests/s" if loadgen.enabled else "turned off"
             recorder.record("info", "system", f"Test traffic {what}", after)
+            hub.publish({"type": "load", "load": after})
         return after
 
     @app.websocket("/ws")

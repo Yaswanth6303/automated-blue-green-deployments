@@ -64,7 +64,12 @@ export interface Stats {
   rps: number
   success_pct: number
   by_slot: Record<string, number>
+  p95_ms: number | null // 95% of requests were at least this fast
+  by_pod: Record<string, number>
 }
+
+/** Same as MAX_LOAD_RATE in server/app/config.py, which enforces it. */
+export const MAX_LOAD_RATE = 300
 
 export interface LoadSettings {
   enabled: boolean
@@ -143,6 +148,7 @@ export type ServerEvent =
   | { type: 'scenarios'; items: ScenarioView[] }
   | { type: 'requests'; items: RequestResult[] }
   | { type: 'stats'; stats: Stats }
+  | { type: 'load'; load: LoadSettings }
   | { type: 'run_started'; run: RunView }
   | { type: 'run_log'; line: string }
   | { type: 'run_step'; kind: StepKind; text: string }

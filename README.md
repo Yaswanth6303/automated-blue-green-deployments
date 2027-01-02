@@ -11,7 +11,7 @@
   <a href="https://www.docker.com/"><img alt="Docker: 3 images" src="https://shieldcn.dev/badge/Docker-3_images-gray.svg?logo=docker&variant=secondary&mode=dark" /></a>
   <a href="https://fastapi.tiangolo.com/"><img alt="FastAPI control panel" src="https://shieldcn.dev/badge/FastAPI-control_panel-gray.svg?logo=fastapi&variant=secondary&mode=dark" /></a>
   <a href="https://threejs.org/"><img alt="Three.js live 3D view" src="https://shieldcn.dev/badge/Three.js-live_3D_view-gray.svg?logo=threedotjs&variant=secondary&mode=dark" /></a>
-  <a href="#tests"><img alt="Tests: 187 passing" src="https://shieldcn.dev/badge/tests-187_passing-22c55e.svg?logo=pytest&variant=secondary&statusDot=true&mode=dark" /></a>
+  <a href="#tests"><img alt="Tests: 191 passing" src="https://shieldcn.dev/badge/tests-191_passing-22c55e.svg?logo=pytest&variant=secondary&statusDot=true&mode=dark" /></a>
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@ This project builds that system end to end, on one machine:
 - **Docker** packages a small web app as three versions (`v1`, `v2`, `v3`). Each version can be told to fail on purpose.
 - **Kubernetes** (a 3-node [kind](https://kind.sigs.k8s.io/) cluster) runs the two slots, `app-blue` and `app-green`, with 3 pods each.
 - **Ansible** makes every decision. It deploys to the idle slot, waits for readiness, runs a smoke test, flips the switch, watches real traffic, and **rolls back automatically** if errors appear.
-- A **FastAPI control panel** sends 20 real requests per second, watches the cluster live, and runs the playbooks.
+- A **FastAPI control panel** sends real requests (20 per second, adjustable up to 300 while it runs), watches the cluster live, and runs the playbooks.
 - A **React + Three.js dashboard** shows every real request travelling to the pod that answered it, and the switch happening.
 - A **History view** records what happened and when: pods created, traffic moved, versions changed, and the Ansible output of past runs.
 - A **Simulate** button plays a full demo on the real cluster with one click.
@@ -65,7 +65,7 @@ flowchart LR
     S -->|runs playbooks| A["Ansible"]
     S -->|watches pods| K["Kubernetes API"]
     A -->|deploys, switches| K
-    S -->|20 real requests/s| L["app-live<br/>:30080"]
+    S -->|10–300 real requests/s| L["app-live<br/>:30080"]
     A -.->|smoke test| P["app-preview<br/>:30081"]
     L ==>|selector slot: blue| BL["Blue slot<br/>app-blue · 3 pods"]
     P -->|idle slot| GR["Green slot<br/>app-green · 3 pods"]
@@ -140,6 +140,8 @@ cd client && bun install && bun run dev
 
 Open **http://localhost:5173**. You should see Blue v1 carrying traffic at 20 requests per second, with 100% succeeding.
 
+Drag the slider under the 3D view to send up to **300 requests per second**, then release, roll back or kill a pod and see whether any request fails. The number above each pod is how many requests it answers per second. The button at the top right switches between light and dark mode.
+
 <details>
 <summary><b>A good order</b></summary>
 
@@ -195,8 +197,8 @@ uv run ansible-playbook playbooks/status.yml
 |---|---|---|
 | Sample app | `cd infra/app && uv run pytest` | 12 passed |
 | Ansible decision logic | `cd infra/ansible && uv run pytest` | 12 passed |
-| Server | `cd server && uv run pytest` | 133 passed |
-| Dashboard | `cd client && bun run test` | 30 passed |
+| Server | `cd server && uv run pytest` | 136 passed |
+| Dashboard | `cd client && bun run test` | 31 passed |
 | **Whole system** | `bash infra/scripts/e2e.sh` | **38 checks, every scenario, both directions (about 6 min)** |
 
 The end-to-end script runs on the real cluster. After every step it checks three things: the Service selector, the release annotations, and real responses from the app.

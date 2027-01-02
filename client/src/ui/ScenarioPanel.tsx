@@ -21,20 +21,22 @@ const NOTE: Record<string, string> = {
 
 interface Group {
   name: string
-  hint: string
   ids: string[]
+  /** Starts closed, so the everyday buttons stay in view. */
+  folded?: boolean
 }
 
 // Grouped by what the button is for. Within a group the order follows the plan.
 const GROUPS: Group[] = [
+  { name: 'Release', ids: ['release'] },
+  { name: 'Recover', ids: ['rollback', 'reset'] },
+  { name: 'Disrupt', ids: ['kill-pod', 'decommission'] },
   {
-    name: 'Release a new version',
-    hint: 'Each release goes to the standby slot.',
-    ids: ['release', 'release-crash', 'release-bad-image', 'release-smoke-fail', 'release-post-switch-fail', 'release-no-fallback'],
+    name: 'Releases that go wrong',
+    ids: ['release-crash', 'release-bad-image', 'release-smoke-fail', 'release-post-switch-fail', 'release-no-fallback'],
+    folded: true,
   },
-  { name: 'Recover', hint: 'Go back to a version that worked.', ids: ['rollback', 'reset'] },
-  { name: 'Disrupt', hint: 'Break things on purpose.', ids: ['kill-pod', 'decommission'] },
-  { name: 'Cluster', hint: 'One-time setup.', ids: ['setup'] },
+  { name: 'Cluster setup', ids: ['setup'], folded: true },
 ]
 
 interface Props {
@@ -51,7 +53,7 @@ export function ScenarioPanel({ scenarios, run, simulation, connected, clusterRe
   const byId = new Map(scenarios.map((s) => [s.id, s]))
   const running = run && run.finished_at === null ? run.scenario_id : null
   // Before setup, the only useful button is Set up: show its group first.
-  const groups = clusterReady ? GROUPS : [GROUPS[3], ...GROUPS.slice(0, 3)]
+  const groups = clusterReady ? GROUPS : [{ ...GROUPS[4], folded: false }, ...GROUPS.slice(0, 4)]
 
   const start = async (scenario: ScenarioView) => {
     setError(null)
@@ -82,23 +84,31 @@ export function ScenarioPanel({ scenarios, run, simulation, connected, clusterRe
       {groups.map((group) => {
         const items = group.ids.map((id) => byId.get(id)).filter((s): s is ScenarioView => !!s)
         if (items.length === 0) return null
-        return (
-          <div key={group.name} className="not-first:mt-3.5">
-            <h3 className="font-cond text-step-1 leading-tight font-semibold">{group.name}</h3>
-            <p className="mb-1.5 text-step--1 text-ink-soft">{group.hint}</p>
-            <ul className="grid gap-1.5">
-              {items.map((s) => (
-                <li key={s.id}>
-                  <ScenarioButton
-                    // While running, show what was started (the computed title moves on once traffic switches).
-                    scenario={running === s.id && run ? { ...s, title: run.title } : s}
-                    running={running === s.id}
-                    pending={pending === s.id}
-                    onStart={() => start(s)}
-                  />
-                </li>
-              ))}
-            </ul>
+        const buttons = (
+          <ul className="mt-1.5 grid gap-1.5">
+            {items.map((s) => (
+              <li key={s.id}>
+                <ScenarioButton
+                  // While running, show what was started (the computed title moves on once traffic switches).
+                  scenario={running === s.id && run ? { ...s, title: run.title } : s}
+                  running={running === s.id}
+                  pending={pending === s.id}
+                  onStart={() => start(s)}
+                />
+              </li>
+            ))}
+          </ul>
+        )
+        const name = <h3 className="inline font-cond text-step-1 leading-tight font-semibold">{group.name}</h3>
+        return group.folded ? (
+          <details key={group.name} className="mt-3.5">
+            <summary className="cursor-pointer">{name}</summary>
+            {buttons}
+          </details>
+        ) : (
+          <div key={group.name} className="mt-3.5">
+            {name}
+            {buttons}
           </div>
         )
       })}
@@ -127,16 +137,16 @@ function ScenarioButton({
       type="button"
       disabled={!scenario.available || pending}
       onClick={onStart}
-      title={!scenario.available && scenario.reason ? scenario.reason : scenario.description}
+      title={scenario.description}
       aria-describedby={`desc-${scenario.id}`}
-      className="group flex w-full cursor-pointer items-start gap-3 rounded-panel border border-b-3 border-enamel-edge bg-enamel-raised px-3 pt-[9px] pb-2.5 text-left transition-transform duration-75 hover:bg-enamel-hover active:translate-y-0.5 active:border-b active:mb-0.5 disabled:cursor-not-allowed disabled:border-b disabled:border-dashed disabled:bg-transparent disabled:active:translate-y-0 disabled:active:mb-0"
+      className="group flex w-full cursor-pointer items-start gap-3 rounded-panel border border-b-3 border-enamel-edge bg-enamel-raised px-3 py-1.5 text-left transition-transform duration-75 hover:bg-enamel-hover active:translate-y-0.5 active:border-b active:mb-0.5 disabled:cursor-not-allowed disabled:border-b disabled:border-dashed disabled:bg-transparent disabled:active:translate-y-0 disabled:active:mb-0"
     >
       <span aria-hidden="true" className={`mt-1 size-3.5 flex-none rounded-full ${LAMP[lamp]}`} />
       <span className="grid gap-px">
         <span className="font-cond text-step-1 leading-[1.15] font-semibold group-disabled:text-ink-soft">
           {scenario.title}
         </span>
-        <span id={`desc-${scenario.id}`} className="text-step--1 leading-snug text-ink-soft">
+        <span id={`desc-${scenario.id}`} className="sr-only">
           {scenario.description}
         </span>
         {note && <span className={`mt-0.5 text-step--1 ${NOTE[noteKind]}`}>{note}</span>}
