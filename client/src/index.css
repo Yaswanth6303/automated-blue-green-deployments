@@ -1,7 +1,7 @@
 /*
   Blue-Green Live: signal-box console (Tailwind CSS v4).
-  A light, painted control panel (like a railway signal box) around one dark window
-  into the cluster. Blue and green always mean the two slots; red means failure;
+  A painted control panel (like a railway signal box), light or dark, around one dark
+  window into the cluster. Blue and green always mean the two slots; red means failure;
   amber lamps mean "something is happening" or "careful".
 */
 @import 'tailwindcss';
@@ -56,9 +56,29 @@
 
   @keyframes outage-blink {
     50% {
-      background-color: var(--color-fail-ink);
+      background-color: #b42318;
     }
   }
+}
+
+/* Dark panel. The window into the cluster is dark in both themes. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-enamel: #101517;
+  --color-enamel-deep: #182023;
+  --color-enamel-edge: #344146;
+  --color-enamel-raised: #20292d;
+  --color-enamel-hover: #2a353a;
+  --color-ink: #e3e9e6;
+  --color-ink-soft: #9fadae;
+
+  --color-slot-blue-ink: #7fb0ff;
+  --color-slot-green-ink: #5fd38a;
+  --color-fail-ink: #ff9a8f;
+  --color-fail-wash: #3b1f1d;
+  --color-signal-ink: #f2b94a;
+  --color-lamp-off: #56636a;
 }
 
 @layer base {

@@ -27,7 +27,7 @@ export function RouteLamp({ cluster }: { cluster: ClusterState | null }) {
             key={slot}
             className={`grid min-w-[200px] grid-cols-[auto_1fr] items-center gap-x-3 rounded-panel border py-1.5 pr-4 pl-3 transition-colors duration-300 ${
               lit
-                ? 'border-stage bg-stage text-stage-ink'
+                ? 'border-stage-dim bg-stage text-stage-ink'
                 : 'border-enamel-edge bg-enamel-deep shadow-[inset_0_2px_0_rgb(0_0_0/0.06)]'
             }`}
           >

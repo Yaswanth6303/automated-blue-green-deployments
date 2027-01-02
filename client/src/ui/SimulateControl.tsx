@@ -66,7 +66,7 @@ export function SimulateControl({ simulation, run, connected, clusterReady }: Pr
               type="button"
               disabled={pending || blocked !== null || simulation === null}
               onClick={() => press(startSimulation, 'start')}
-              className={`${BUTTON} flex-none border-ink bg-ink text-enamel-hover hover:bg-stage`}
+              className={`${BUTTON} flex-none border-ink bg-ink text-enamel-hover hover:opacity-85`}
             >
               Simulate
             </button>

@@ -8,6 +8,7 @@ import { RunLog } from './ui/RunLog'
 import { ScenarioPanel } from './ui/ScenarioPanel'
 import { StatsBar } from './ui/StatsBar'
 import { SystemBadge } from './ui/SystemStatus'
+import { ThemeToggle } from './ui/ThemeToggle'
 
 // three.js is large: load the 3D scene in its own chunk.
 const Scene = lazy(() => import('./scene/Scene').then((m) => ({ default: m.Scene })))
@@ -39,6 +40,7 @@ export default function App() {
         <RouteLamp cluster={cluster} />
         <ViewSwitch view={view} unseen={state.eventCount - seen} />
         <SystemBadge connected={state.connected} system={state.system} />
+        <ThemeToggle />
       </header>
 
       {view === 'history' ? (
@@ -105,7 +107,7 @@ function ViewSwitch({ view, unseen }: { view: View; unseen: number }) {
       <a href="#history" aria-current={view === 'history' ? 'page' : undefined} className={link}>
         History
         {view === 'live' && unseen > 0 && (
-          <span className="rounded-full bg-signal px-2 font-sans text-xs leading-5 font-semibold text-ink">
+          <span className="rounded-full bg-signal px-2 font-sans text-xs leading-5 font-semibold text-stage">
             {unseen > 99 ? '99+' : unseen} new
           </span>
         )}
