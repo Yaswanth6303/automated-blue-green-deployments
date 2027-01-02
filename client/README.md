@@ -8,7 +8,7 @@ There are two views:
 
 | View | What it shows |
 |---|---|
-| **Live** (`#live`) | The 3D traffic view; live traffic numbers (requests per second, success rate, where requests went); Simulate and the scenario buttons, greyed out with a reason when they can't run; each step Ansible takes, as it happens |
+| **Live** (`#live`) | The 3D traffic view; live traffic numbers (requests per second, success rate, p95 latency, where requests went); a slider for the request rate; Simulate and the scenario buttons, greyed out with a reason when they can't run; each step Ansible takes, as it happens |
 | **History** (`#history`) | A timeline of past events by day, newest first, which updates as things happen. Filters: All, Versions, Pods, Runs, System, Problems only. Beside it, the version history, or the result, steps and raw Ansible output of the run you pick |
 
 On Live, the History link counts the events you haven't seen yet.
@@ -32,10 +32,10 @@ Start the server first (`cd ../server && uv run uvicorn app.api:app --port 8000`
 | `src/net/types.ts` | Data shapes, mirroring `server/app/models.py` |
 | `src/net/reducer.ts` | Turns server events into page state; decides when it's an outage |
 | `src/net/useBackend.ts` | The WebSocket connection, with automatic reconnect and one session id per browser tab |
-| `src/net/api.ts` | Starting scenarios and simulations, switching test traffic on/off, fetching history |
+| `src/net/api.ts` | Starting scenarios and simulations, setting the test traffic, fetching history |
 | `src/net/history.ts` | Merging, filtering and grouping history events by day |
 | `src/net/useHistory.ts` | Loads past events and run details, and adds live events as they arrive |
-| `src/ui/` | Header route lamps, scenario buttons, Ansible log, traffic numbers, outage banner |
+| `src/ui/` | Header route lamps, scenario buttons, Ansible log, traffic numbers and slider, outage banner, light/dark button |
 | `src/ui/HistoryView.tsx` | The History view: timeline, filters and version history |
 | `src/ui/RunDetail.tsx` | One past run: result, live version before and after, steps and raw output |
 | `src/ui/RunSteps.tsx` | The step list and raw output, shared by the live Ansible log and past runs |
