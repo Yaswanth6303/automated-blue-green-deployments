@@ -45,12 +45,12 @@ uv run uvicorn app.api:app --host 127.0.0.1 --port 8000
 | `GET /api/state` | Cluster, scenario buttons, current run, traffic settings |
 | `GET /api/scenarios` | The scenario buttons for the current state |
 | `POST /api/scenarios/{id}/run` | Start a scenario. `202` started, `400` not available now, `404` unknown, `409` another run in progress |
-| `POST /api/load` | `{"enabled": true, "rate": 20}`: turn traffic on or off and set requests per second (1–100) |
+| `POST /api/load` | `{"enabled": true, "rate": 20}`: turn traffic on or off and set requests per second (1–300). Every open dashboard is told |
 | `GET /api/history` | What happened, newest first. Optional: `category` (`version`, `pod`, `run` or `system`), `problems=true` (warnings and errors only), `limit` (1–200, default 100), and `before` (an event id, for the next page). `422` if a value isn't allowed |
 | `GET /api/history/runs/{id}` | One past run: result, live version before and after, steps and raw output. `404` unknown |
 | `POST /api/simulate` | Run the demo sequence. `202` started, `400` cluster not set up, `409` another run or simulation in progress |
 | `POST /api/simulate/stop` | Stop it once the current step has finished. `409` no simulation in progress |
-| `WS /ws?session=<id>` | A `snapshot` first, then live events: `cluster`, `scenarios`, `requests`, `stats`, `run_started`, `run_step`, `run_log`, `run_finished`, `history_event`, `system_status`, `simulation` |
+| `WS /ws?session=<id>` | A `snapshot` first, then live events: `cluster`, `scenarios`, `requests`, `stats`, `load`, `run_started`, `run_step`, `run_log`, `run_finished`, `history_event`, `system_status`, `simulation` |
 
 While a simulation is in progress, starting a scenario also returns `409`. The history endpoints return `503` if the history file can't be used. `POST` requests and WebSockets that come from a page on another website are refused (`403`).
 
