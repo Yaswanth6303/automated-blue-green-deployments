@@ -61,6 +61,7 @@ def pod_view(pod: V1Pod) -> PodView:
         node=pod.spec.node_name if pod.spec else None,
         phase=pod_phase(pod),
         restarts=sum(s.restart_count for s in statuses),
+        crashing=any(s.state and s.state.waiting and s.state.waiting.reason == "CrashLoopBackOff" for s in statuses),
     )
 
 
@@ -78,7 +79,7 @@ class ClusterWatcher:
 
     def __init__(self, on_change: Callable[[ClusterState], None]):
         self._on_change = on_change
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._pods: dict[str, PodView] = {}
         self._services: dict[str, ServiceView] = {}
         self._replicas: dict[str, int] = {}
@@ -98,9 +99,10 @@ class ClusterWatcher:
             )
 
     def _notify(self) -> None:
-        state = self.snapshot()
-        if self._loop is not None:
-            self._loop.call_soon_threadsafe(self._on_change, state)
+        with self._lock:  # snapshot and hand over in one go, so states arrive in the order they happened
+            state = self.snapshot()
+            if self._loop is not None:
+                self._loop.call_soon_threadsafe(self._on_change, state)
 
     async def run(self) -> None:
         """Start one daemon thread per kind and wait until cancelled or stopped.
