@@ -75,7 +75,7 @@ function LiveView({ state, clusterReady }: { state: AppState; clusterReady: bool
             </StageMessage>
           )}
         </div>
-        <StatsBar stats={state.stats} live={cluster?.live ?? null} load={state.load} />
+        <StatsBar stats={state.stats} live={cluster?.live ?? null} load={state.load} connected={state.connected} />
       </main>
 
       {/* Scenarios scroll on their own; the Ansible log stays pinned in view during a run. */}

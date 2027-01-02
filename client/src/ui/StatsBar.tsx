@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { setLoad } from '../net/api'
 import type { LoadSettings, ServiceView, Stats } from '../net/types'
 import { ANN } from '../net/types'
+import { TrafficControl } from './TrafficControl'
 
 interface Props {
   stats: Stats | null
   live: ServiceView | null
   load: LoadSettings
+  connected: boolean
 }
 
 const TONE: Record<string, string> = {
@@ -17,21 +17,11 @@ const TONE: Record<string, string> = {
 
 const label = (slot?: string) => (slot ? slot.charAt(0).toUpperCase() + slot.slice(1) : '')
 
-export function StatsBar({ stats, live, load }: Props) {
-  const [error, setError] = useState<string | null>(null)
+export function StatsBar({ stats, live, load, connected }: Props) {
   const ann = live?.annotations ?? {}
   const previousSlot = ann[`${ANN}/previous-slot`]
   const previousVersion = ann[`${ANN}/previous-version`]
   const success = stats ? stats.success_pct : null
-
-  const toggle = async () => {
-    setError(null)
-    try {
-      await setLoad(!load.enabled, load.rate)
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }
 
   return (
     <section aria-label="Traffic" className="flex flex-wrap items-stretch gap-2">
@@ -54,27 +44,7 @@ export function StatsBar({ stats, live, load }: Props) {
           {previousSlot ? `${label(previousSlot)} ${previousVersion}` : 'none'}
         </strong>
       </p>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={load.enabled}
-        onClick={toggle}
-        title="Turn the dashboard's test traffic on or off"
-        className="group flex cursor-pointer items-center gap-2.5 px-3 py-1.5 font-medium min-[561px]:ml-auto"
-      >
-        <span
-          aria-hidden="true"
-          className="relative h-6 w-11 rounded-full bg-lamp-off transition-colors group-aria-checked:bg-ink"
-        >
-          <span className="absolute top-[3px] left-[3px] size-[18px] rounded-full bg-white transition-transform group-aria-checked:translate-x-5" />
-        </span>
-        Traffic {load.enabled ? `on, ${load.rate}/s` : 'off'}
-      </button>
-      {error && (
-        <span role="alert" className="self-center text-step--1 text-fail-ink">
-          {error}
-        </span>
-      )}
+      <TrafficControl load={load} connected={connected} />
     </section>
   )
 }
