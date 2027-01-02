@@ -65,7 +65,7 @@ function LiveView({ state, clusterReady }: { state: AppState; clusterReady: bool
           {isOutage(state) && <OutageBanner cluster={cluster} stats={state.stats} />}
           {state.connected && clusterReady && cluster ? (
             <Suspense fallback={<StageMessage>Loading the 3D view…</StageMessage>}>
-              <Scene cluster={cluster} recent={state.recent} />
+              <Scene cluster={cluster} recent={state.recent} podRates={state.stats?.by_pod} />
             </Suspense>
           ) : (
             <StageMessage>

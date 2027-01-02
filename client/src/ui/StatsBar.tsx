@@ -31,6 +31,10 @@ export function StatsBar({ stats, live, load, connected }: Props) {
         unit="succeeded"
         tone={success !== null && success < 90 ? 'bad' : undefined}
       />
+      <Meter
+        value={stats?.p95_ms == null ? '–' : `${stats.p95_ms.toFixed(0)} ms`}
+        unit="95% faster than"
+      />
       <Meter value={stats ? String(stats.by_slot.blue ?? 0) : '–'} unit="to Blue" tone="blue" />
       <Meter value={stats ? String(stats.by_slot.green ?? 0) : '–'} unit="to Green" tone="green" />
       <Meter

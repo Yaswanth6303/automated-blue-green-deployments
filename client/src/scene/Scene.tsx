@@ -89,7 +89,14 @@ function Track() {
   )
 }
 
-export function Scene({ cluster, recent }: { cluster: ClusterState; recent: RequestResult[] }) {
+interface Props {
+  cluster: ClusterState
+  recent: RequestResult[]
+  /** Requests each pod answered in the last second. */
+  podRates: Record<string, number> | undefined
+}
+
+export function Scene({ cluster, recent, podRates }: Props) {
   const positions = useMemo(() => layoutPods(cluster.pods), [cluster.pods])
   const platforms = useMemo(() => nodePlatforms(cluster.pods), [cluster.pods])
   const liveSlot = asSlot(cluster.live?.slot)
@@ -128,7 +135,7 @@ export function Scene({ cluster, recent }: { cluster: ClusterState; recent: Requ
 
       {cluster.pods.map((pod) => {
         const target = positions.get(pod.name)
-        return target ? <PodBlock key={pod.name} pod={pod} target={target} /> : null
+        return target ? <PodBlock key={pod.name} pod={pod} target={target} rate={podRates?.[pod.name] ?? 0} /> : null
       })}
 
       <Particles recent={recent} positions={positions} />

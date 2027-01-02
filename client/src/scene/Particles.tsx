@@ -5,7 +5,7 @@ import type { RequestResult } from '../net/types'
 import { FAIL, slotColor } from './colors'
 import { LIVE_GATEWAY_POS, slotZoneCenter, USERS_POS, zoneEntry, type Vec3 } from './layout'
 
-const MAX = 150
+const MAX = 400 // 300 requests/s, each on screen for up to 1.15 s
 const TRAVEL_S = 0.8 // Users → gateway → zone → pod
 const BURST_S = 0.35 // red flash where a failed request died
 const RADIUS = 0.09

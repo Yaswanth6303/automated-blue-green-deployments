@@ -19,7 +19,7 @@ const PHASE_WORD: Record<PodView['phase'], string | null> = {
 const shortName = (name: string) => name.slice(-5)
 
 /** One pod: a block on its node's platform, coloured and animated by its phase. */
-export function PodBlock({ pod, target }: { pod: PodView; target: Vec3 }) {
+export function PodBlock({ pod, target, rate }: { pod: PodView; target: Vec3; rate: number }) {
   const group = useRef<Group>(null)
   const material = useRef<MeshStandardMaterial>(null)
   const born = useRef(true)
@@ -82,6 +82,7 @@ export function PodBlock({ pod, target }: { pod: PodView; target: Vec3 }) {
         <boxGeometry args={[SIZE, SIZE, SIZE]} />
         <meshStandardMaterial ref={material} transparent roughness={0.5} />
       </mesh>
+      {rate > 0 && <Label position={[0, 0.95, 0]} lines={[{ text: `${rate}/s`, size: 0.34, bold: true }]} />}
       <Label
         position={[0, -0.45, 0.5]}
         lines={[
