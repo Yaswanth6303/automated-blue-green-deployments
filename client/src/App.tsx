@@ -35,10 +35,7 @@ export default function App() {
       className="grid gap-4 p-4 max-[1100px]:grid-cols-1 min-[1101px]:h-screen min-[1101px]:grid-cols-[minmax(0,1fr)_400px] min-[1101px]:grid-rows-[auto_minmax(0,1fr)]"
     >
       <header className="col-span-full flex flex-wrap items-center gap-x-8 gap-y-3 border-b-2 border-enamel-edge pb-3">
-        <div>
-          <h1 className="font-cond text-step-3 leading-none font-bold">Blue-Green Live</h1>
-          <p className="text-step--1 text-ink-soft">Kubernetes traffic switching, driven by Ansible</p>
-        </div>
+        <h1 className="font-cond text-step-3 leading-none font-bold">Blue-Green Live</h1>
         <RouteLamp cluster={cluster} />
         <ViewSwitch view={view} unseen={state.eventCount - seen} />
         <SystemBadge connected={state.connected} system={state.system} />
@@ -75,7 +72,7 @@ function LiveView({ state, clusterReady }: { state: AppState; clusterReady: bool
             </StageMessage>
           )}
         </div>
-        <StatsBar stats={state.stats} live={cluster?.live ?? null} load={state.load} connected={state.connected} />
+        <StatsBar stats={state.stats} load={state.load} connected={state.connected} />
       </main>
 
       {/* Scenarios scroll on their own; the Ansible log stays pinned in view during a run. */}
